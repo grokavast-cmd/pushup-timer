@@ -1,4 +1,4 @@
-/* Push-up Timer — v1.0.0 */
+/* Push-up Timer — v1.1.0 */
 
 :root {
   --bg: #0a0b0d;
@@ -49,6 +49,70 @@ body[data-mood="rest"] { --glow: rgba(62, 207, 193, 0.12); }
 body[data-mood="work"] { --glow: rgba(255, 122, 61, 0.14); }
 body[data-mood="good"] { --glow: rgba(200, 240, 95, 0.12); }
 body[data-mood="home"] { --glow: rgba(255, 122, 61, 0.09); }
+
+
+#drain,
+#drain-flash {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+#drain { background: transparent; }
+
+#drain-flash {
+  background: #fff4f0;
+  opacity: 0;
+  z-index: 0;
+}
+
+body.drain-flash #drain-flash {
+  animation: drainFlash 0.28s ease-out;
+}
+
+@keyframes drainFlash {
+  0% { opacity: 0.58; }
+  100% { opacity: 0; }
+}
+
+body[data-drain="on"] #glow { opacity: 0; }
+
+body[data-drain="on"] .phase-kicker,
+body[data-drain="on"] .phase-sub,
+body[data-drain="on"] .keys,
+body[data-drain="on"] .progress-meta,
+body[data-drain="on"] .text-btn {
+  color: rgba(255, 246, 242, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+body[data-drain="on"] .phase-title {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+body[data-drain="on"] .text-btn:hover { color: #fff; }
+
+body[data-drain="on"] .secondary-btn {
+  background: rgba(10, 8, 8, 0.42);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+
+body[data-drain="on"] .secondary-btn:hover {
+  background: rgba(10, 8, 8, 0.58);
+}
+
+body[data-drain="on"] .progress-bar {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+body[data-drain="on"] #progress-fill {
+  background: rgba(255, 255, 255, 0.88);
+}
+
 
 .view {
   position: relative;
@@ -443,4 +507,5 @@ body[data-mood="good"] { --accent: var(--good); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  body.drain-flash #drain-flash { animation: none; }
 }

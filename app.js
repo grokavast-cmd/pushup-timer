@@ -1,4 +1,4 @@
-/* Push-up Timer — v1.0.0 */
+/* Push-up Timer — v1.1.0 */
 (() => {
   "use strict";
 
@@ -11,11 +11,86 @@
   const MAX_REPS = 75;
   const LS_REPS = "pushup-timer-reps";
   const LS_VOICE = "pushup-timer-voice";
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
 
   const params = new URLSearchParams(location.search);
   const speedParam = parseFloat(params.get("speed") || "1");
   const SPEED = Number.isFinite(speedParam) && speedParam > 0 ? speedParam : 1;
+
+  const DRAIN_END = [10, 11, 13];
+  const DRAIN_WORK = [224, 20, 32];
+  const DRAIN_REST = [196, 16, 56];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function mixRgb(from, to, t) {
+    return [
+      Math.round(lerp(from[0], to[0], t)),
+      Math.round(lerp(from[1], to[1], t)),
+      Math.round(lerp(from[2], to[2], t)),
+    ];
+  }
+
+  function rgbCss(rgb) {
+    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  }
+
+  function drainAmount() {
+    if (!session || !session.logicalDurationMs) return 0;
+    return Math.min(1, Math.max(0, logicalRemaining() / session.logicalDurationMs));
+  }
+
+  function updateDrainVisual() {
+    const drainEl = $("drain");
+    if (!drainEl) return;
+    if (!session) {
+      clearDrain();
+      return;
+    }
+    const phase = session.phases[session.index];
+    if (!phase || phase.type !== "timed") {
+      clearDrain();
+      return;
+    }
+    const t = drainAmount();
+    const start = phase.kind === "rest" ? DRAIN_REST : DRAIN_WORK;
+    const rgb = mixRgb(DRAIN_END, start, t);
+    document.body.dataset.drain = "on";
+    document.body.style.background = rgbCss(rgb);
+    drainEl.style.background = rgbCss(rgb);
+    document.documentElement.style.setProperty("--drain-t", t.toFixed(4));
+
+    const opacity = (0.8 + 0.2 * t) * (session.paused ? 0.72 : 1);
+    els.timer.style.opacity = String(opacity);
+    els.timer.style.color = rgbCss(mixRgb([232, 226, 218], [255, 255, 255], t));
+    const shade = (0.4 * t).toFixed(3);
+    els.timer.style.textShadow = `0 2px 0 rgba(0, 0, 0, ${shade}), 0 0 ${Math.round(24 + 40 * t)}px rgba(0, 0, 0, ${shade})`;
+  }
+
+  function clearDrain() {
+    document.body.removeAttribute("data-drain");
+    document.body.classList.remove("drain-flash");
+    document.body.style.background = "";
+    const drainEl = $("drain");
+    if (drainEl) drainEl.style.background = "";
+    document.documentElement.style.removeProperty("--drain-t");
+    if (els.timer) {
+      els.timer.style.opacity = "";
+      els.timer.style.color = "";
+      els.timer.style.textShadow = "";
+    }
+  }
+
+  function flashDrain() {
+    if (reduceMotion.matches) return;
+    document.body.classList.remove("drain-flash");
+    void document.body.offsetWidth;
+    document.body.classList.add("drain-flash");
+  }
+
 
   const $ = (id) => document.getElementById(id);
 
@@ -143,8 +218,14 @@
     els.home.classList.toggle("hidden", view !== "home");
     els.workout.classList.toggle("hidden", view !== "workout");
     els.done.classList.toggle("hidden", view !== "done");
-    if (view === "home") setMood("home");
-    if (view === "done") setMood("good");
+    if (view === "home") {
+      setMood("home");
+      clearDrain();
+    }
+    if (view === "done") {
+      setMood("good");
+      clearDrain();
+    }
   }
 
   function setMood(mood) {
@@ -322,7 +403,11 @@
       session.logicalDurationMs = logical;
       session.remainingMs = logical;
       session.endAt = performance.now() + logical / SPEED;
+      document.body.classList.remove("drain-flash");
+      updateDrainVisual();
       tick();
+    } else {
+      clearDrain();
     }
   }
 
@@ -408,8 +493,11 @@
       if (!session.beeped.has(whole) && logical > 0) {
         session.beeped.add(whole);
         countdownBeep();
+        flashDrain();
       }
     }
+
+    updateDrainVisual();
 
     const frac = session.logicalDurationMs
       ? 1 - logical / session.logicalDurationMs
@@ -440,6 +528,7 @@
       cancelTick();
       els.btnPause.textContent = "Resume";
       els.timer.classList.add("paused");
+      updateDrainVisual();
     }
   }
 
@@ -530,6 +619,12 @@
     if (document.visibilityState === "visible" && session) requestWake();
   });
 
+  document.body.addEventListener("animationend", (e) => {
+    if (e.animationName === "drainFlash") {
+      document.body.classList.remove("drain-flash");
+    }
+  });
+
   renderHome();
   show("home");
 
@@ -565,6 +660,9 @@
         sets: session.sets,
         reps: session.reps,
         phaseCount: session.phases.length,
+        drainT: phase.type === "timed" ? drainAmount() : null,
+        drainOn: document.body.dataset.drain === "on",
+        flashing: document.body.classList.contains("drain-flash"),
       };
     },
     start: startWorkout,
@@ -572,5 +670,24 @@
     skip: onSkip,
     pause: togglePause,
     quit: quitWorkout,
+    getDrain: () => {
+      const drainEl = $("drain");
+      const bg = drainEl ? drainEl.style.background : "";
+      const bodyBg = document.body.style.background;
+      if (!session) {
+        return { t: null, drainOn: false, flashing: false, bg, bodyBg };
+      }
+      const phase = session.phases[session.index];
+      return {
+        t: phase.type === "timed" ? drainAmount() : null,
+        kind: phase.kind,
+        phaseType: phase.type,
+        drainOn: document.body.dataset.drain === "on",
+        flashing: document.body.classList.contains("drain-flash"),
+        bg,
+        bodyBg,
+        paused: session.paused,
+      };
+    },
   };
 })();

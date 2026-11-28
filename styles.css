@@ -1,4 +1,4 @@
-/* Push-up Timer — v1.1.0 */
+/* Push-up Timer — v1.2.0 */
 
 :root {
   --bg: #0a0b0d;
@@ -59,7 +59,12 @@ body[data-mood="home"] { --glow: rgba(255, 122, 61, 0.09); }
   z-index: 0;
 }
 
-#drain { background: transparent; }
+#drain {
+  background: rgb(224, 20, 32);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  will-change: transform;
+}
 
 #drain-flash {
   background: #fff4f0;
@@ -90,6 +95,13 @@ body[data-drain="on"] .text-btn {
 body[data-drain="on"] .phase-title {
   color: #fff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+body[data-drain="on"] .timer,
+body[data-drain="on"] .timer.paused {
+  color: #fff;
+  opacity: 1;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 0 18px rgba(0, 0, 0, 0.35);
 }
 
 body[data-drain="on"] .text-btn:hover { color: #fff; }

@@ -1,4 +1,4 @@
-/* Push-up Timer — v1.1.0 */
+/* Push-up Timer — v1.2.0 */
 (() => {
   "use strict";
 
@@ -11,32 +11,15 @@
   const MAX_REPS = 75;
   const LS_REPS = "pushup-timer-reps";
   const LS_VOICE = "pushup-timer-voice";
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
 
   const params = new URLSearchParams(location.search);
   const speedParam = parseFloat(params.get("speed") || "1");
   const SPEED = Number.isFinite(speedParam) && speedParam > 0 ? speedParam : 1;
 
-  const DRAIN_END = [10, 11, 13];
-  const DRAIN_WORK = [224, 20, 32];
-  const DRAIN_REST = [196, 16, 56];
+  const DRAIN_WORK = "rgb(224, 20, 32)";
+  const DRAIN_REST = "rgb(196, 16, 56)";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
-  }
-
-  function mixRgb(from, to, t) {
-    return [
-      Math.round(lerp(from[0], to[0], t)),
-      Math.round(lerp(from[1], to[1], t)),
-      Math.round(lerp(from[2], to[2], t)),
-    ];
-  }
-
-  function rgbCss(rgb) {
-    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-  }
 
   function drainAmount() {
     if (!session || !session.logicalDurationMs) return 0;
@@ -56,18 +39,11 @@
       return;
     }
     const t = drainAmount();
-    const start = phase.kind === "rest" ? DRAIN_REST : DRAIN_WORK;
-    const rgb = mixRgb(DRAIN_END, start, t);
+    const color = phase.kind === "rest" ? DRAIN_REST : DRAIN_WORK;
     document.body.dataset.drain = "on";
-    document.body.style.background = rgbCss(rgb);
-    drainEl.style.background = rgbCss(rgb);
+    drainEl.style.background = color;
+    drainEl.style.transform = `scaleY(${t})`;
     document.documentElement.style.setProperty("--drain-t", t.toFixed(4));
-
-    const opacity = (0.8 + 0.2 * t) * (session.paused ? 0.72 : 1);
-    els.timer.style.opacity = String(opacity);
-    els.timer.style.color = rgbCss(mixRgb([232, 226, 218], [255, 255, 255], t));
-    const shade = (0.4 * t).toFixed(3);
-    els.timer.style.textShadow = `0 2px 0 rgba(0, 0, 0, ${shade}), 0 0 ${Math.round(24 + 40 * t)}px rgba(0, 0, 0, ${shade})`;
   }
 
   function clearDrain() {
@@ -75,7 +51,10 @@
     document.body.classList.remove("drain-flash");
     document.body.style.background = "";
     const drainEl = $("drain");
-    if (drainEl) drainEl.style.background = "";
+    if (drainEl) {
+      drainEl.style.background = "";
+      drainEl.style.transform = "scaleY(0)";
+    }
     document.documentElement.style.removeProperty("--drain-t");
     if (els.timer) {
       els.timer.style.opacity = "";
@@ -673,9 +652,15 @@
     getDrain: () => {
       const drainEl = $("drain");
       const bg = drainEl ? drainEl.style.background : "";
+      const transform = drainEl ? drainEl.style.transform : "";
       const bodyBg = document.body.style.background;
+      const timer = els.timer;
+      const timerStyle = timer ? {
+        color: getComputedStyle(timer).color,
+        opacity: getComputedStyle(timer).opacity,
+      } : null;
       if (!session) {
-        return { t: null, drainOn: false, flashing: false, bg, bodyBg };
+        return { t: null, drainOn: false, flashing: false, bg, transform, bodyBg, timerStyle };
       }
       const phase = session.phases[session.index];
       return {
@@ -685,7 +670,9 @@
         drainOn: document.body.dataset.drain === "on",
         flashing: document.body.classList.contains("drain-flash"),
         bg,
+        transform,
         bodyBg,
+        timerStyle,
         paused: session.paused,
       };
     },

@@ -44,7 +44,7 @@ Estimated time on the home screen includes the warm-up, the 90-second rests, and
 
 The screen is kept awake while a workout is running on browsers that support the Screen Wake Lock API.
 
-During every countdown the whole screen starts a strong red and drains toward near-black as the time runs out, so you can read progress from across the room. The big digits fade with it but stay readable. Jumping jacks use a slightly brighter crimson; rests use a slightly deeper wine red. In the last three seconds the screen flashes once with each 3-2-1 beep (this flash is skipped if you have reduced-motion turned on). Push-up sets, which are not timed, stay a calm dark colour.
+During every countdown a full-strength red fills the screen and drains straight down like a bucket, so you can read progress from across the room. The empty area above stays dark; the big white digits stay sharp over both colours. Jumping jacks use a slightly brighter crimson; rests use a slightly deeper wine red. In the last three seconds the screen flashes once with each 3-2-1 beep (this flash is skipped if you have reduced-motion turned on). Push-up sets, which are not timed, stay a calm dark colour.
 
 ## Sounds
 

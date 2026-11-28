@@ -1,10 +1,10 @@
 /* Push-up Timer service worker — bump CACHE when assets change */
-const CACHE = "pushup-timer-v1.1.0";
+const CACHE = "pushup-timer-v1.2.0";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=1.1.0",
-  "./app.js?v=1.1.0",
+  "./styles.css?v=1.2.0",
+  "./app.js?v=1.2.0",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
